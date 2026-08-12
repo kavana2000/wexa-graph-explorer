@@ -1,69 +1,149 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import Link from 'next/link';
+
+const EXAMPLE_PACKAGES = ['express', 'react', 'lodash', 'axios', 'next', 'vue'];
+
+export default function HomePage() {
+  const [input, setInput] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | loading | success | notfound | error
+  const [data, setData] = useState(null);
+
+  async function runSearch(name) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setStatus('loading');
+    setData(null);
+    try {
+      const res = await fetch(`/api/package/${encodeURIComponent(trimmed)}?depth=3`);
+      if (res.status === 404) {
+        setStatus('notfound');
+        return;
+      }
+      if (!res.ok) {
+        setStatus('error');
+        return;
+      }
+      const json = await res.json();
+      setData(json);
+      setStatus('success');
+    } catch {
+      setStatus('error');
+    }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    runSearch(input);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div>
+      <h1 className="text-2xl font-medium mb-2">Explore an npm package's dependency graph</h1>
+      <p className="text-wire mb-8 max-w-lg">
+        Search any package we've indexed to see its transitive dependencies and which
+        maintainers control them.
+      </p>
+
+      <form onSubmit={handleSubmit} className="flex gap-2 mb-3">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="e.g. express"
+          className="flex-1 border border-wire/40 bg-white/50 px-4 py-2.5 rounded-md font-mono text-sm
+                     focus:outline-none focus:ring-2 focus:ring-signal/40 focus:border-signal"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <button
+          type="submit"
+          className="bg-ink text-paper px-5 py-2.5 rounded-md text-sm font-medium hover:bg-signal transition-colors"
+        >
+          Search
+        </button>
+      </form>
+
+      <div className="flex gap-2 flex-wrap mb-10 text-xs">
+        <span className="text-wire">try:</span>
+        {EXAMPLE_PACKAGES.map((pkg) => (
+          <button
+            key={pkg}
+            onClick={() => {
+              setInput(pkg);
+              runSearch(pkg);
+            }}
+            className="font-mono text-signal hover:underline"
+          >
+            {pkg}
+          </button>
+        ))}
+      </div>
+
+      {status === 'loading' && (
+        <div className="border border-wire/30 rounded-md p-8 text-center text-wire text-sm">
+          Querying the graph…
+        </div>
+      )}
+
+      {status === 'notfound' && (
+        <div className="border border-signal/40 bg-signal/5 rounded-md p-8 text-center">
+          <p className="font-medium mb-1">No package named "{input.trim()}" in this graph</p>
+          <p className="text-wire text-sm">
+            This dataset covers a seeded subset of npm, not the full registry. Try one of the
+            examples above.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {status === 'error' && (
+        <div className="border border-signal/40 bg-signal/5 rounded-md p-8 text-center">
+          <p className="font-medium mb-1">Couldn't reach the database</p>
+          <p className="text-wire text-sm">The graph database may be temporarily unreachable. Try again in a moment.</p>
         </div>
-      </main>
+      )}
+
+      {status === 'success' && data && (
+        <div>
+          <div className="border border-wire/30 rounded-md p-5 mb-6">
+            <div className="flex items-baseline justify-between mb-1">
+              <h2 className="font-mono font-medium text-lg">{data.package.name}</h2>
+              <span className="font-mono text-xs text-wire">v{data.package.latestVersion}</span>
+            </div>
+            <p className="text-sm text-wire mb-3">{data.package.description || 'No description available.'}</p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-wire">
+                {data.package.weeklyDownloads.toLocaleString()} weekly downloads
+              </span>
+              <Link
+                href={`/package/${encodeURIComponent(data.package.name)}`}
+                className="text-xs text-signal hover:underline"
+              >
+                view maintainer risk →
+              </Link>
+            </div>
+          </div>
+
+          <h3 className="text-sm font-medium mb-3 text-wire">
+            Dependencies (up to 3 hops) — {data.dependencies.length} found
+          </h3>
+
+          {data.dependencies.length === 0 ? (
+            <div className="border border-wire/20 rounded-md p-6 text-center text-wire text-sm">
+              No dependencies found within 3 hops.
+            </div>
+          ) : (
+            <ul className="border border-wire/20 rounded-md divide-y divide-wire/15">
+              {data.dependencies.map((dep) => (
+                <li key={dep.name} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                  <span className="font-mono">{dep.name}</span>
+                  <span className="text-xs text-wire">
+                    {dep.weeklyDownloads.toLocaleString()} dl/wk
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
