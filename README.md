@@ -174,16 +174,20 @@ All three API routes catch database errors and return a `503` with a plain-langu
 rather than leaking a stack trace. The UI shows a dedicated error state for this case,
 distinct from "no results found."
 
+
+
 ## Screenshots
 
-<!-- Add screenshots here before submitting, e.g.:
-![search page](./docs/schema.png)
-![search page](./docs/search.png)
-![dashboard](./docs/dashboardscreen.png)
-![risk detail](./docs/riskdashboard.png)
--->
+![Schema](./docs/schema.png)
+
+![Search Page](./docs/search.png)
+
+![Dashboard](./docs/dashboardscreen.png)
+
+![Risk Dashboard](./docs/riskdashboard.png)
 
 ## Demo
 
-- Hosted demo: <!-- add your deployed URL here -->
-- Screen recording: <!-- add your recording link here -->
+- Hosted demo: wexa-graph-explorer.vercel.app
+- Screen recording:./docs/depgraphnpmsupplychainexplorer.mp4
+ <!-- add your recording link here -->
